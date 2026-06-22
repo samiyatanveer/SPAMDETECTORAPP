@@ -123,13 +123,10 @@ def get_top_spam_words(text, vectorizer, model, top_n=5):
     vec = vectorizer.transform([text])
     tfidf_scores = vec.toarray()[0]
 
-    # get the hidden layer weights connected to output (proxy for word importance)
     with torch.no_grad():
-        hidden_weights = model.hidden.weight.data.numpy()      # shape: (16, 3000)
-        output_weights = model.output.weight.data.numpy()      # shape: (1, 16)
-        word_importance = np.abs(output_weights @ hidden_weights).flatten()  # shape: (3000,)
-
-    # multiply word importance by actual tfidf score in this message
+        hidden_weights = model.hidden.weight.data.numpy()    
+        output_weights = model.output.weight.data.numpy()     
+        word_importance = np.abs(output_weights @ hidden_weights).flatten()  
     combined = tfidf_scores * word_importance
     top_indices = combined.argsort()[::-1][:top_n]
     top_words = [(feature_names[i], combined[i]) for i in top_indices if combined[i] > 0]
@@ -138,13 +135,13 @@ def get_top_spam_words(text, vectorizer, model, top_n=5):
 
 def show_confidence_gauge(prob):
     if prob < 0.3:
-        color = "#2ecc71"   # green - safe
+        color = "#2ecc71"   
         label = "LOW RISK"
     elif prob < 0.6:
-        color = "#f39c12"   # orange - suspicious
+        color = "#f39c12"   
         label = "SUSPICIOUS"
     else:
-        color = "#e74c3c"   # red - spam
+        color = "#e74c3c"  
         label = "HIGH RISK"
 
     bar_width = int(prob * 100)
@@ -167,9 +164,6 @@ if "history" not in st.session_state:
     st.session_state.history = []
 
 
-# ---------------------------------------------------------
-# UI
-# ---------------------------------------------------------
 st.title("📱 SMS Spam Detector")
 st.markdown("Built with **PyTorch + TF-IDF** — type any message to check if it's spam.")
 st.divider()
@@ -190,7 +184,6 @@ if st.button("🔍 Check Message", use_container_width=True):
     else:
         label, prob = predict_message(user_input, model, vectorizer)
 
-        # save to history
         st.session_state.history.append({
             "Message": user_input[:60] + "..." if len(user_input) > 60 else user_input,
             "Result": label,
@@ -199,16 +192,14 @@ if st.button("🔍 Check Message", use_container_width=True):
 
         st.divider()
 
-        # --- RESULT ---
+    
         if label == "SPAM":
             st.error("🚨 SPAM detected!")
         else:
             st.success("✅ Looks like HAM (not spam)")
 
-        # --- CONFIDENCE GAUGE ---
         show_confidence_gauge(prob)
 
-        # --- SPAM WORD HIGHLIGHTER ---
         top_words = get_top_spam_words(user_input, vectorizer, model)
         if top_words:
             st.markdown("**🔑 Words that influenced this result:**")
