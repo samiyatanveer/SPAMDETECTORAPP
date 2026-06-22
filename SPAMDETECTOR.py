@@ -1,8 +1,3 @@
-"""
-SMS Spam Classifier - Streamlit Web App
-Run with: streamlit run spam_app.py
-"""
-
 import streamlit as st
 import pandas as pd
 import torch
